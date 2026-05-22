@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>سیستەمی شاهانەی ڕۆیاڵ پۆست - ڕانیە</title>
+    <style>
+        /* 🎨 ستایلی گشتی شاشە */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #0f172a; 
+            margin: 20px; 
+            color: #333; 
+            position: relative;
+            min-height: 100vh;
+        }
+        /* نووسینی ناو باگراوەندی گشتی وەک Watermark لە دوای لۆگین */
+        body::before {
+            content: "ROYAL POST"; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            font-size: 14px; font-size: 12vw; font-weight: 900; color: rgba(255, 255, 255, 0.02); 
+            font-family: Arial, sans-serif; letter-spacing: 5px; user-select: none; pointer-events: none; 
+            white-space: nowrap; text-align: center; z-index: -1;
+        }
+        .container { max-width: 1450px; margin: 0 auto; display: flex; gap: 20px; position: relative; z-index: 1; }
+        .form-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); flex: 1; max-width: 340px; position: sticky; top: 20px; height: fit-content; }
+        .view-section { flex: 2; display: flex; flex-direction: column; gap: 25px; }
+        h2 { border-bottom: 2px solid #2e7d32; padding-bottom: 8px; color: #2e7d32; margin-top: 0; font-size: 18px; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 13px; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px; }
+        
+        button { color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; width: 100%; margin-top: 8px; }
+        .btn-success { background-color: #2e7d32; width: 100%; }
+        .btn-primary { background-color: #0288d1; }
+        .btn-search { background-color: #f57c00; width: auto; display: inline-block; padding: 6px 15px; margin-top: 0; }
+        
+        .btn-danger { background-color: #d32f2f; font-size: 11px; padding: 4px 6px; margin-top: 0; font-weight: normal; }
+        .btn-danger:hover { background-color: #b71c1c; }
+        .btn-edit { background-color: #0288d1; font-size: 11px; padding: 4px 6px; margin-top: 0; font-weight: normal; }
+        .btn-edit:hover { background-color: #01579b; }
+        .btn-tbl-print { background-color: #2e7d32; font-size: 11px; padding: 4px 6px; margin-top: 0; font-weight: normal; }
+        .btn-tbl-print:hover { background-color: #1b5e20; }
+        .btn-tbl-rcp { background-color: #7b1fa2; font-size: 11px; padding: 4px 6px; margin-top: 0; font-weight: normal; }
+        .btn-tbl-rcp:hover { background-color: #4a148c; }
+        
+        .batch-manager { background: #e8f5e9; padding: 12px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #c8e6c9; }
+        .search-box { background: #fff3e0; padding: 12px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ffe0b2; display: flex; gap: 10px; align-items: center; }
+
+        .print-area-label, .print-area-receipt { display: none; }
+
+        /* لێبڵی A4 */
+        .label-box { 
+            width: 100%; max-width: 190mm; height: 265mm; background: white; border: 3px solid #1a365d; padding: 40px 30px; box-sizing: border-box; margin: 0 auto; position: relative; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .label-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1a365d; padding-bottom: 15px; }
+        .logo-area { display: flex; flex-direction: column; }
+        .logo-text { color: #1a365d; font-size: 42px; font-weight: bold; font-family: Arial, sans-serif; line-height: 1; letter-spacing: 0.5px; }
+        .logo-ku { color: #c53030; font-size: 26px; font-weight: bold; margin-top: 5px; text-align: left; }
+        
+        .header-right-text { display: flex; flex-direction: column; align-items: flex-end; }
+
+        .uk-post { background: #1a365d; color: white; padding: 4px 35px; font-size: 18px; font-weight: bold; text-align: center; }
+        .date-text { font-size: 18px; text-align: right; margin-top: 8px; color: #000; font-weight: bold; }
+        .batch-badge { font-size: 18px; font-weight: bold; margin-top: 20px; background: #1a365d; color: white; display: inline-block; padding: 5px 15px; width: fit-content; }
+        
+        .label-table { width: 100%; border-collapse: collapse; margin-top: 25px; table-layout: fixed; }
+        .label-table td { border: 1px solid #cbd5e1; padding: 22px 15px; font-size: 20px; font-weight: bold; text-align: left; vertical-align: middle; color: #000; }
+        .label-table td.title-cell { width: 160px; color: #1a365d; font-size: 18px; font-family: Arial, sans-serif; border-right: none; }
+        .label-table td.value-cell { font-size: 24px; border-left: none; }
+        
+        .phone-val { direction: ltr !important; text-align: left !important; display: inline-block; width: 100%; font-family: Arial, sans-serif; }
+        .postcode-val { color: #c53030 !important; font-size: 38px !important; font-weight: 900 !important; font-family: Arial, sans-serif; }
+        .address-val { font-size: 22px !important; }
+        .weight-box-row { display: flex; justify-content: space-between; background: #edf2f7; padding: 20px 30px; margin-top: -1px; font-weight: bold; font-size: 26px; border: 1px solid #cbd5e1; border-top: none; }
+        .code-badge { background: #c53030; color: white; padding: 12px 40px; font-size: 34px; font-weight: 900; text-align: center; font-family: Arial, sans-serif; border-radius: 2px; }
+        #lblCode { color: #c53030 !important; }
+
+        /* 🧾 پسوڵەی وەسڵی کڕیار */
+        .receipt-box {
+            width: 100%; max-width: 190mm; height: 265mm; background: white; border: 2px dashed #333; padding: 30px 40px; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .receipt-title { font-size: 26px; font-weight: bold; text-align: center; color: #2e7d32; border: 2px solid #2e7d32; padding: 5px; margin: 10px 0; }
+        .receipt-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; font-size: 16px; font-weight: bold; }
+        .receipt-info-grid div { border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+        .receipt-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 16px; }
+        .receipt-table th { background-color: #f5f5f5; color: black; border: 1px solid #ccc; padding: 10px; }
+        .receipt-table td { border: 1px solid #ccc; padding: 12px; text-align: center; font-weight: bold; }
+
+        .receipt-extra-services { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        .receipt-extra-services td { border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; }
+        .receipt-extra-services th { background-color: #f5f5f5; border: 1px solid #ddd; padding: 6px; font-size: 13px; }
+
+        .receipt-terms { margin-top: 10px; font-size: 11px; font-weight: bold; color: #222; border: 1px dashed #c53030; padding: 8px 12px; background-color: #fffafb; border-radius: 4px; }
+        .receipt-terms ol { margin: 0; padding-right: 20px; line-height: 1.5; }
+        .receipt-terms li { margin-bottom: 2px; }
+
+        .footer-info { font-size: 16px; text-align: center; margin-top: auto; font-weight: bold; color: #000; border-top: 2px dashed #cbd5e1; padding-top: 10px; line-height: 1.8; }
+        .footer-phones { direction: ltr !important; display: block; font-family: Arial, sans-serif; margin-top: 5px; font-size: 18px; }
+
+        /* 📊 خشتەی سایەقەکە */
+        .table-container { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); overflow-x: auto; }
+        table.driver-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: center; direction: ltr; }
+        table.driver-table th { background-color: #2e7d32; color: white; padding: 10px; font-size: 14px; }
+        table.driver-table .sub-th { background-color: #fbc02d; color: black; }
+        table.driver-table td { padding: 8px; border: 1px solid #ddd; font-weight: bold; }
+        .td-code { color: #c53030 !important; font-weight: 900; }
+        .total-row { background-color: #f1f8e9 !important; font-size: 14px; font-weight: bold; border-top: 2px solid #2e7d32; }
+        .total-title { color: #c53030 !important; text-align: right !important; }
+
+        /* 🔐 ستایلی بەشی لۆگین */
+        #loginOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #0f172a;
+            display: flex; justify-content: center; align-items: center; z-index: 9999; overflow: hidden;
+        }
+        /* نووسینی ناو باگراوەند وەک Watermark لە کاتی لۆگین */
+        #loginOverlay::before {
+            content: "ROYAL POST"; position: absolute; font-size: 12vw; font-weight: 900; 
+            color: rgba(255, 255, 255, 0.03); font-family: Arial, sans-serif; letter-spacing: 5px; 
+            user-select: none; pointer-events: none; white-space: nowrap; text-align: center;
+        }
+        .login-box {
+            background: rgba(255, 255, 255, 0.95); padding: 35px 30px; border-radius: 12px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3); width: 100%; max-width: 360px; text-align: center; 
+            box-sizing: border-box; backdrop-filter: blur(5px); position: relative; z-index: 2;
+        }
+        .login-title { color: #1a365d; font-size: 24px; font-weight: bold; margin-bottom: 20px; font-family: 'Segoe UI', Arial, sans-serif; letter-spacing: 1px; }
+        .login-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 15px; text-align: center; background: #f8fafc; }
+        .login-input:focus { border-color: #1a365d; outline: none; background: #fff; }
+        .login-btn { background-color: #1a365d; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: bold; width: 100%; transition: background 0.2s; }
+        .login-btn:hover { background-color: #11243f; }
+        .error-msg { color: #d32f2f; font-size: 13px; margin-top: 10px; display: none; font-weight: bold; }
+
+        @media print {
+            body { background: white; margin: 0; padding: 0; }
+            body::before { display: none !important; } /* لابردنی وارتەرمارک لە کاتی چاپدا بۆ ئەوەی مەرەکەب نەبات */
+            .no-print { display: none !important; }
+            #loginOverlay { display: none !important; }
+            .container { display: block; margin: 0; padding: 0; }
+            
+            .print-label-mode .print-area-label { display: block !important; }
+            .print-label-mode .table-container, .print-label-mode .print-area-receipt { display: none !important; }
+            
+            .print-receipt-mode .print-area-receipt { display: block !important; }
+            .print-receipt-mode .table-container, .print-receipt-mode .print-area-label { display: none !important; }
+
+            .print-table-mode .print-area-label, .print-table-mode .print-area-receipt { display: none !important; }
+            .print-table-mode .table-container { display: block !important; box-shadow: none; padding: 0; }
+            
+            th { background-color: #2e7d32 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .sub-th { background-color: #fbc02d !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .td-code { color: #c53030 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .total-row { background-color: #f1f8e9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 🔐 شاشەی لۆگین پێش کردنەوەی سیستەمەکە -->
+<div id="loginOverlay" class="no-print">
+    <div class="login-box">
+        <div class="login-title">ROYAL POST LOGIN</div>
+        <input type="password" id="passInp" class="login-input" placeholder="پاسوۆرد داخڵ بکە..." onkeypress="checkEnter(event)">
+        <button class="login-btn" onclick="verifyPassword()">چوونەژوورەوە</button>
+        <div id="loginError" class="error-msg">پاسوۆردەکە هەڵەیە، تکایە دووبارە هەوڵبدەرەوە!</div>
+    </div>
+</div>
+
+<div class="container" id="mainContainer" style="display: none;">
+    <div class="form-section no-print">
+        <div class="batch-manager">
+            <label>📦 دیاریکردنی باری ئێستا:</label>
+            <select id="batchSelect" onchange="switchBatch()"></select>
+            <div style="display: flex; gap: 5px; margin-top: 8px;">
+                <input type="text" id="newBatchNo" placeholder="ژمارەی باری نوێ..." style="padding: 5px;">
+                <button class="btn-primary" onclick="createNewBatch()" style="margin-top:0; padding:5px; font-size:12px; width:auto; white-space:nowrap;">➕ باری نوێ</button>
+            </div>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInp" placeholder="گەڕان بەپێی ناو یان کۆد..." style="margin-top:0;">
+            <button class="btn-search" onclick="searchData()">🔎 سێرچ</button>
+        </div>
+
+        <h2 id="formTitle">داخڵکردنی کڕیاری نوێ</h2>
+        <input type="hidden" id="editItemId" value="">
+
+        <div class="form-group"><label>باری ژمارە (No):</label><input type="text" id="inNo" value="75" readonly style="background:#e9ecef; font-weight:bold; color:#1a365d;"></div>
+        
+        <div class="form-group" style="border: 1px solid #0288d1; padding: 8px; border-radius: 4px; background: #e1f5fe;"><label style="color:#01579b;">👤 ناوی نێردەر (کوردستان):</label><input type="text" id="inSenderName" placeholder="کاک محمد"></div>
+        <div class="form-group" style="border: 1px solid #0288d1; padding: 8px; border-radius: 4px; background: #e1f5fe; margin-bottom: 5px;"><label style="color:#01579b;">📞 ژمارەی نێردەر:</label><input type="text" id="inSenderNum" placeholder="07501234567"></div>
+        
+        <div style="border: 1px solid #e67e22; padding: 8px; border-radius: 4px; background: #fff5e6; margin-bottom: 10px;">
+            <label style="color:#d35400; font-size: 12px; display: block; border-bottom: 1px solid #ffe0b2; padding-bottom:3px; margin-bottom:5px;">📦 خزمەتگوزاری زیادە (تەنها بۆ وەسڵ):</label>
+            <div style="display: flex; gap: 4px; margin-bottom: 5px;">
+                <input type="text" id="inCartonQty" placeholder="عەدەد کارتۆن" style="font-size:11px; padding:6px;">
+                <input type="text" id="inCartonPrice" value="0" placeholder="نرخی کارتۆن" style="font-size:11px; padding:6px;">
+            </div>
+            <div style="display: flex; gap: 4px; margin-bottom: 5px;">
+                <input type="text" id="inNylonQty" placeholder="مەتر نایلۆن" style="font-size:11px; padding:6px;">
+                <input type="text" id="inNylonPrice" value="0" placeholder="نرخی نایلۆن" style="font-size:11px; padding:6px;">
+            </div>
+            <input type="text" id="inCustomsPrice" value="0" placeholder="نرخی گومرگ" style="font-size:11px; padding:6px;">
+        </div>
+
+        <div class="form-group"><label>ناوی وەرگر (Name):</label><input type="text" id="inName" placeholder="HOKAR RASULL"></div>
+        <div class="form-group"><label>ژمارەی مۆبایلی وەرگر:</label><input type="text" id="inNum" placeholder="+44737723913"></div>
+        <div class="form-group"><label>پۆست کۆد (Postcode):</label><input type="text" id="inPost" placeholder="NG17 2QX"></div>
+        <div class="form-group"><label>ناونیشان (Address):</label><input type="text" id="inAddr" placeholder="26 MARKET PLACE"></div>
+        <div class="form-group"><label>کاڵا (Item):</label><input type="text" id="inItem" value="JLWBARG"></div>
+        <div class="form-group"><label>کێش (KG):</label><input type="text" id="inWeight" placeholder="21.4"></div>
+        <div class="form-group"><label>عدد (Box):</label><input type="text" id="inBox" value="1"></div>
+        <div class="form-group"><label>💰 نرخی هەر کیلۆیەک بۆ کڕیار (دینار):</label><input type="text" id="inCustPrice" value="5,000" style="background:#fff3e0; font-weight:bold;"></div>
+        <div class="form-group"><label>📉 خەمڵاندنی بار (بۆ سایەق):</label><input type="text" id="inEst" value="3,750"></div>
+        <div class="form-group"><label>کۆد (Code):</label><input type="text" id="inCode" placeholder="PZ 63"></div>
+        
+        <button class="btn-success" id="submitBtn" onclick="addData()">💾 تۆمارکردن و چاپی لێبڵ</button>
+    </div>
+
+    <div class="view-section">
+        
+        <div id="labelPrintArea" class="print-area-label">
+            <div class="label-box" dir="ltr">
+                <div class="label-header">
+                    <div class="logo-area">
+                        <div class="logo-text">ROYAL POST</div>
+                        <div class="logo-ku" dir="rtl">ڕۆیاڵ پۆست</div>
+                    </div>
+                    <div class="header-right-text">
+                        <div class="uk-post">UK POST</div>
+                        <div class="date-text" id="lblDate"></div>
+                    </div>
+                </div>
+                <div class="batch-badge">باری ژمارە: <span id="lblNo">-</span></div>
+                <table class="label-table">
+                    <tr><td class="title-cell">NAME</td><td class="value-cell" id="lblName">-</td></tr>
+                    <tr><td class="title-cell">NUMBER</td><td class="value-cell"><span id="lblNum" class="phone-val">-</span></td></tr>
+                    <tr><td class="title-cell">POSTCODE</td><td class="value-cell postcode-val" id="lblPost">-</td></tr>
+                    <tr><td class="title-cell">ADDRESS</td><td class="value-cell address-val" id="lblAddr">-</td></tr>
+                    <tr><td class="title-cell" dir="rtl">کاڵا</td><td class="value-cell" id="lblItem">-</td></tr>
+                </table>
+                <div class="weight-box-row">
+                    <div>BOX <span id="lblBox" style="color:#c53030;">-</span></div>
+                    <div>KG <span id="lblWeight" style="color:#c53030;">-</span></div>
+                </div>
+                <div class="code-badge-container"><div class="code-badge">CODE = <span id="lblCode">-</span></div></div>
+                <div class="footer-info" dir="rtl">
+                    <span>ناردن و گواستنەوەی کاڵا و کەلوپەل له کوردستانەوە بۆ تەواوی ئەوروپا</span>
+                    <div class="footer-phones"><span>+964 (0776 905 3633)</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>+964 (0750 967 2137)</span></div>
+                    <div style="margin-top: 5px;">📍 ڕانیە، ترافیکی نەخۆشخانەی گشتی - بەڕامبەر ماڵی کاک ئاکۆ</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="receiptPrintArea" class="print-area-receipt">
+            <div class="receipt-box" dir="rtl">
+                <div class="label-header" dir="ltr">
+                    <div class="logo-area">
+                        <div class="logo-text">ROYAL POST</div>
+                        <div class="logo-ku" dir="rtl">ڕۆیاڵ پۆست</div>
+                    </div>
+                    <div><div class="uk-post">RECEIPT</div><div class="date-text" id="rcpDate"></div></div>
+                </div>
+                <div class="receipt-title">پسوڵەی وەرگرتنی کاڵا (ڕانیە)</div>
+                <div class="receipt-info-grid">
+                    <div style="background:#e1f5fe; padding: 2px 5px; border-radius:2px;">👤 ناوی نێردەر: <span id="rcpSenderName" style="color:#01579b;">-</span></div>
+                    <div style="background:#e1f5fe; padding: 2px 5px; border-radius:2px;">📞 مۆبایلی نێردەر: <span id="rcpSenderNum" style="direction:ltr; display:inline-block; color:#01579b;">-</span></div>
+                    
+                    <div>👤 ناوی وەرگر: <span id="rcpName" style="color:#1a365d;">-</span></div>
+                    <div>📦 ژمارەی بار: <span id="rcpNo">-</span></div>
+                    <div>📞 مۆبایلی وەرگر: <span id="rcpNum" style="direction:ltr; display:inline-block;">-</span></div>
+                    <div>🔑 کۆدی کاڵا: <span id="rcpCode" style="color:#c53030;">-</span></div>
+                    <div style="grid-column: span 2;">📍 ناونیشانی ئەوروپا: <span id="rcpAddr">-</span></div>
+                </div>
+                <table class="receipt-table">
+                    <thead>
+                        <tr>
+                            <th>جۆری کاڵا</th>
+                            <th>کێش (KG)</th>
+                            <th>عدد (BOX)</th>
+                            <th>نرخی کیلۆ</th>
+                            <th>کۆی گشتی پارە</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td id="rcpItem">-</td>
+                            <td id="rcpWeight">-</td>
+                            <td id="rcpBox">-</td>
+                            <td id="rcpEach">-</td>
+                            <td id="rcpTotal" style="background-color:#fff9c4; color:#c53030; font-size:18px;">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <table class="receipt-extra-services">
+                    <thead>
+                        <tr>
+                            <th>خزمەتگوزاری زیادە</th>
+                            <th>چەندایەتی (عدد / مەتر)</th>
+                            <th>بڕی پارە (د.ع)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>کارتۆن</td>
+                            <td id="rcpCartonQty">-</td>
+                            <td id="rcpCartonPrice">0</td>
+                        </tr>
+                        <tr>
+                            <td>نایلۆن</td>
+                            <td id="rcpNylonQty">-</td>
+                            <td id="rcpNylonPrice">0</td>
+                        </tr>
+                        <tr>
+                            <td>گومرگ</td>
+                            <td>-</td>
+                            <td id="rcpCustomsPrice">0</td>
+                        </tr>
+                        <tr style="background:#fff9c4; font-size:15px; color:#c53030;">
+                            <td colspan="2" style="text-align:right; padding-right:10px;">کۆی گشتی کۆتایی (کاڵا + خزمەتگوزاری):</td>
+                            <td id="rcpFinalTotal">0 د.ع</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="receipt-terms">
+                    <ol>
+                        <li>ئەو کەلوپەلانەی نانێردرێن (جگەرە، دەرمانی نەخۆش، مۆبایل، ئاڵتون) بە پێچەوانەوە غەرامە دەکرێیت.</li>
+                        <li>ڕۆیاڵ پۆست بەرپرس نییە لە شکانی کەلوپەلەکان.</li>
+                        <li>ڕۆیاڵ پۆست بەرپرس نییە لە ناونیشانی هەڵە.</li>
+                        <li>دوای ٤٠ ڕۆژ لە نەگەییشتنی پۆستەکەت دەبێ ڕۆیاڵ پۆست ئاگادار بکەیتەوە ئەگەرنا بەرپرسیار نابین.</li>
+                        <li>ڕۆیاڵ پۆست بەرپرس نییە لە هەر کاڵایەکی شاراوە کە نێردەر ئاماژەی پێ نەدابێت.</li>
+                        <li>ڕۆیاڵ پۆست بەرپرس نییە لە ناردنی جلی مارکە یان کۆپی مارکە بۆ هیچ وڵاتێک، تەنانەت ئەگەر کاڵاکە تەئمینیش کرابێت قەرەبوو ناکرێتەوە و پارەی ناردنەکەشی بۆ ناگەڕێنرێتەوە.</li>
+                        <li>بە هیچ جۆرێک قەنەفە گەرەنتی نایگرێتەوە.</li>
+                        <li>ئەو کاڵایانەی ئاماژەمان پێ کردوون بە هیچ جۆرێک لە کاتی ونبووندا قەرەبوو ناکرێنەوە.</li>
+                        <li>لە کاتی ونبوونی کاڵاکەتدا، سەدا ٢٠٪ی بەهای کاڵاکەت قەرەبوو دەکرێتەوە.</li>
+                    </ol>
+                </div>
+
+                <div class="footer-info">
+                    <span>سوپاس بۆ هەڵبژاردنی ڕۆیاڵ پۆست</span>
+                    <div class="footer-phones"><span>+964 (0776 905 3633)</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>+964 (0750 967 2137)</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <button class="btn-primary no-print" onclick="printDriverTable()">🖨️ چاپی خشتەی گشتی بۆ سایەقەکە</button>
+            <div>
+                <table class="driver-table" id="driverTable">
+                    <thead>
+                        <tr><th colspan="12" style="background:#2e7d32; font-size:16px; color:white; font-weight: bold;">قایمەی UK ی ROYAL POST - باری ژمارە: <span id="tableHeaderNo">-</span></th></tr>
+                        <tr class="sub-th">
+                            <th style="width: 40px;">ژ</th><th>ناوی وەرگر</th><th>ژ.مۆبایل</th><th>Post Code</th>
+                            <th>ناوی شار / ناونیشان</th><th>کۆد</th><th>جۆری کاڵا</th><th>KG</th><th>عدد</th><th>خەمڵاندن</th><th>تێبینی</th><th class="no-print" style="width: 220px;">کردارەکان</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="7" class="total-title">کۆی گشتی (Total):</td>
+                            <td id="totalWeight" style="color:#2e7d32; font-size:15px; font-weight:900;">0 KG</td>
+                            <td id="totalBoxes" style="color:#2e7d32; font-size:15px; font-weight:900;">0 BOX</td>
+                            <td id="totalMoney" style="color:#c53030; font-size:15px; font-weight:900; background:#fff9c4;" colspan="2">0 د.ع</td>
+                            <td style="color:#1a365d; font-size:11px;">ROYAL POST</td>
+                            <td class="no-print"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 🔐 فەرمانی پشکنینی چوونەژوورەوەی پاسوۆرد
+    function verifyPassword() {
+        const enteredPass = document.getElementById('passInp').value;
+        if (enteredPass === "ranya") {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('mainContainer').style.display = 'flex';
+            sessionStorage.setItem('royal_post_logged_in', 'true');
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+            document.getElementById('passInp').value = '';
+            document.getElementById('passInp').focus();
+        }
+    }
+
+    function checkEnter(event) {
+        if (event.key === "Enter") {
+            verifyPassword();
+        }
+    }
+
+    let db = JSON.parse(localStorage.getItem('RoyalPost_ArchiveDB')) || {
+        currentBatch: "75",
+        data: { "75": [] }
+    };
+
+    window.onload = function() {
+        // پشکنینی ئەوەی کە ئایا پێشتر لۆگین کراوە لەم سێشنەدا
+        if (sessionStorage.getItem('royal_post_logged_in') === 'true') {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('mainContainer').style.display = 'flex';
+        } else {
+            document.getElementById('passInp').focus();
+        }
+
+        const today = new Date();
+        const formattedDate = today.getDate() + ' / ' + (today.getMonth() + 1) + ' / ' + today.getFullYear();
+        document.getElementById('lblDate').innerText = formattedDate;
+        document.getElementById('rcpDate').innerText = formattedDate;
+        refreshBatchList(); loadBatchData();
+    };
+
+    function saveDB() { localStorage.setItem('RoyalPost_ArchiveDB', JSON.stringify(db)); }
+
+    function refreshBatchList() {
+        const select = document.getElementById('batchSelect'); select.innerHTML = '';
+        Object.keys(db.data).sort((a,b) => b-a).forEach(batch => {
+            let opt = document.createElement('option'); opt.value = batch; opt.innerText = "باری " + batch;
+            if(batch === db.currentBatch) opt.selected = true; select.appendChild(opt);
+        });
+    }
+
+    function createNewBatch() {
+        let batchNo = document.getElementById('newBatchNo').value.trim();
+        if(!batchNo) return alert('تکایە ژمارەی باری نوێ بنووسە!');
+        if(db.data[batchNo]) return alert('ئەم بارە پێشتر دروستکراوە!');
+        db.data[batchNo] = []; db.currentBatch = batchNo; document.getElementById('newBatchNo').value = '';
+        saveDB(); refreshBatchList(); loadBatchData();
+    }
+
+    function switchBatch() { db.currentBatch = document.getElementById('batchSelect').value; saveDB(); loadBatchData(); }
+
+    function loadBatchData() {
+        document.getElementById('inNo').value = db.currentBatch; document.getElementById('tableHeaderNo').innerText = db.currentBatch;
+        showDataInTable(db.data[db.currentBatch] || []);
+    }
+
+    function addData() {
+        const editId = document.getElementById('editItemId').value;
+        const itemData = {
+            no: db.currentBatch,
+            senderName: document.getElementById('inSenderName').value || '-',
+            senderNum: document.getElementById('inSenderNum').value || '-',
+            cartonQty: document.getElementById('inCartonQty').value || '-',
+            cartonPrice: document.getElementById('inCartonPrice').value || '0',
+            nylonQty: document.getElementById('inNylonQty').value || '-',
+            nylonPrice: document.getElementById('inNylonPrice').value || '0',
+            customsPrice: document.getElementById('inCustomsPrice').value || '0',
+            name: document.getElementById('inName').value || '-',
+            num: document.getElementById('inNum').value || '-',
+            post: document.getElementById('inPost').value || '-',
+            addr: document.getElementById('inAddr').value || '-',
+            item: document.getElementById('inItem').value,
+            weight: document.getElementById('inWeight').value || '0',
+            box: document.getElementById('inBox').value || '1',
+            custPrice: document.getElementById('inCustPrice').value || '0',
+            est: document.getElementById('inEst').value || '0',
+            code: document.getElementById('inCode').value || '-'
+        };
+
+        if (editId !== "") {
+            db.data[db.currentBatch] = db.data[db.currentBatch].map(item => { if (item.id == editId) { return { ...item, ...itemData }; } return item; });
+            document.getElementById('editItemId').value = ""; document.getElementById('formTitle').innerText = "داخڵکردنی کڕیاری نوێ"; document.getElementById('submitBtn').innerText = "💾 تۆمارکردن و چاپی لێبڵ";
+        } else {
+            itemData.id = Date.now(); db.data[db.currentBatch].push(itemData);
+        }
+
+        saveDB(); loadBatchData();
+        printLabelDirect(itemData);
+
+        document.getElementById('inName').value = ''; document.getElementById('inNum').value = ''; document.getElementById('inPost').value = ''; document.getElementById('inAddr').value = ''; document.getElementById('inWeight').value = ''; document.getElementById('inCode').value = '';
+        document.getElementById('inCartonQty').value = ''; document.getElementById('inCartonPrice').value = '0'; document.getElementById('inNylonQty').value = ''; document.getElementById('inNylonPrice').value = '0'; document.getElementById('inCustomsPrice').value = '0';
+    }
+
+    function showDataInTable(listToDisplay) {
+        const tbody = document.getElementById('tableBody'); tbody.innerHTML = '';
+        let totalW = 0; let totalB = 0; let totalM = 0;
+        
+        const sortedList = [...listToDisplay].sort((a, b) => {
+            return String(a.code).localeCompare(String(b.code), undefined, { numeric: true, sensitivity: 'base' });
+        });
+
+        sortedList.forEach((item, index) => {
+            let w = parseFloat(item.weight) || 0; let b = parseInt(item.box) || 0;
+            let estPrice = parseFloat(item.est.toString().replace(/[^0-9.]/g, '')) || 0;
+            let rowPrice = w * estPrice;
+            totalW += w; totalB += b; totalM += rowPrice;
+
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td>${index + 1}</td><td>${item.name}</td><td>${item.num}</td><td style="color:red;">${item.post}</td>
+                <td>${item.addr}</td><td class="td-code">${item.code}</td><td>${item.item}</td>
+                <td>${item.weight}</td><td>${item.box}</td><td>${Number(estPrice).toLocaleString()}</td>
+                <td style="color:#1a365d; font-size:11px;">ROYAL POST</td>
+                <td class="no-print">
+                    <button class="btn-tbl-print" onclick="reprintLabel(${item.id})">🖨️ لێبڵ</button>
+                    <button class="btn-tbl-rcp" onclick="reprintReceipt(${item.id})">🧾 وەسڵ</button>
+                    <button class="btn-edit" onclick="editItem(${item.id})">ئیدیت</button>
+                    <button class="btn-danger" onclick="deleteSingleItem(${item.id})">سڕینەوە</button>
+                </td>
+            `;
+        });
+        document.getElementById('totalWeight').innerText = totalW.toFixed(1) + " KG";
+        document.getElementById('totalBoxes').innerText = totalB + " BOX";
+        document.getElementById('totalMoney').innerText = "کۆی گشتی: " + Number(totalM).toLocaleString() + " د.ع";
+    }
+
+    function reprintLabel(itemId) {
+        const item = db.data[db.currentBatch].find(i => i.id === itemId);
+        if(item) { printLabelDirect(item); }
+    }
+
+    function reprintReceipt(itemId) {
+        const item = db.data[db.currentBatch].find(i => i.id === itemId);
+        if(item) {
+            let w = parseFloat(item.weight) || 0;
+            let cPrice = parseFloat(item.custPrice.toString().replace(/[^0-9.]/g, '')) || 0;
+            let rcpTotalMoney = w * cPrice;
+
+            let cCarton = parseFloat(item.cartonPrice ? item.cartonPrice.toString().replace(/[^0-9.]/g, '') : 0) || 0;
+            let cNylon = parseFloat(item.nylonPrice ? item.nylonPrice.toString().replace(/[^0-9.]/g, '') : 0) || 0;
+            let cCustoms = parseFloat(item.customsPrice ? item.customsPrice.toString().replace(/[^0-9.]/g, '') : 0) || 0;
+            let finalBill = rcpTotalMoney + cCarton + cNylon + cCustoms;
+
+            document.getElementById('rcpSenderName').innerText = item.senderName || '-';
+            document.getElementById('rcpSenderNum').innerText = item.senderNum || '-';
+            
+            document.getElementById('rcpCartonQty').innerText = item.cartonQty || '-';
+            document.getElementById('rcpCartonPrice').innerText = Number(cCarton).toLocaleString() + " د.ع";
+            document.getElementById('rcpNylonQty').innerText = item.nylonQty || '-';
+            document.getElementById('rcpNylonPrice').innerText = Number(cNylon).toLocaleString() + " د.ع";
+            document.getElementById('rcpCustomsPrice').innerText = Number(cCustoms).toLocaleString() + " د.ع";
+            document.getElementById('rcpFinalTotal').innerText = Number(finalBill).toLocaleString() + " د.ع";
+
+            document.getElementById('rcpNo').innerText = item.no;
+            document.getElementById('rcpName').innerText = item.name;
+            document.getElementById('rcpNum').innerText = item.num;
+            document.getElementById('rcpCode').innerText = item.code;
+            document.getElementById('rcpAddr').innerText = item.post + " - " + item.addr;
+            document.getElementById('rcpItem').innerText = item.item;
+            document.getElementById('rcpWeight').innerText = item.weight + " KG";
+            document.getElementById('rcpBox').innerText = item.box + " BOX";
+            document.getElementById('rcpEach').innerText = Number(cPrice).toLocaleString() + " د.ع";
+            document.getElementById('rcpTotal').innerText = Number(rcpTotalMoney).toLocaleString() + " د.ع";
+
+            document.body.className = "print-receipt-mode"; window.print(); document.body.className = "";
+        }
+    }
+
+    function printLabelDirect(itemData) {
+        document.getElementById('lblNo').innerText = itemData.no;
+        document.getElementById('lblName').innerText = itemData.name;
+        document.getElementById('lblNum').innerText = itemData.num;
+        document.getElementById('lblPost').innerText = itemData.post;
+        document.getElementById('lblAddr').innerText = itemData.addr;
+        document.getElementById('lblItem').innerText = itemData.item;
+        document.getElementById('lblBox').innerText = itemData.box;
+        document.getElementById('lblWeight').innerText = itemData.weight;
+        document.getElementById('lblCode').innerText = itemData.code;
+
+        document.body.className = "print-label-mode"; window.print(); document.body.className = "";
+    }
+
+    function editItem(itemId) {
+        const item = db.data[db.currentBatch].find(i => i.id === itemId);
+        if (item) {
+            document.getElementById('editItemId').value = item.id;
+            document.getElementById('inSenderName').value = item.senderName === '-' ? '' : item.senderName;
+            document.getElementById('inSenderNum').value = item.senderNum === '-' ? '' : item.senderNum;
+            document.getElementById('inCartonQty').value = item.cartonQty === '-' ? '' : item.cartonQty;
+            document.getElementById('inCartonPrice').value = item.cartonPrice || '0';
+            document.getElementById('inNylonQty').value = item.nylonQty === '-' ? '' : item.nylonQty;
+            document.getElementById('inNylonPrice').value = item.nylonPrice || '0';
+            document.getElementById('inCustomsPrice').value = item.customsPrice || '0';
+            document.getElementById('inName').value = item.name === '-' ? '' : item.name;
+            document.getElementById('inNum').value = item.num === '-' ? '' : item.num;
+            document.getElementById('inPost').value = item.post === '-' ? '' : item.post;
+            document.getElementById('inAddr').value = item.addr === '-' ? '' : item.addr;
+            document.getElementById('inItem').value = item.item;
+            document.getElementById('inWeight').value = item.weight === '-' ? '' : item.weight;
+            document.getElementById('inBox').value = item.box;
+            document.getElementById('inCustPrice').value = item.custPrice || '5,000';
+            document.getElementById('inEst').value = item.est;
+            document.getElementById('inCode').value = item.code === '-' ? '' : item.code;
+            document.getElementById('formTitle').innerText = "📝 چاککردنەوەی زانیاری کڕیار";
+            document.getElementById('submitBtn').innerText = "💾 نوێکردنەوە و چاپی لێبڵ";
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    function deleteSingleItem(itemId) {
+        if(confirm('دڵنیای لە سڕینەوەی ئەم کڕیارە؟')) {
+            db.data[db.currentBatch] = db.data[db.currentBatch].filter(item => item.id !== itemId); saveDB(); loadBatchData();
+        }
+    }
+
+    function searchData() {
+        const query = document.getElementById('searchInp').value.toLowerCase().trim();
+        if (query === "") { loadBatchData(); } else {
+            const filtered = db.data[db.currentBatch].filter(item => 
+                item.name.toLowerCase().includes(query) || item.code.toLowerCase().includes(query) || item.post.toLowerCase().includes(query)
+            );
+            showDataInTable(filtered);
+        }
+    }
+
+    function printDriverTable() { document.body.className = "print-table-mode"; window.print(); document.body.className = ""; }
+</script>
+
+</body>
+</html>
